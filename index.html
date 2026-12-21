@@ -201,9 +201,10 @@ dialog .acciones{justify-content:flex-end}
   <nav class="secciones" aria-label="Secciones">
     <button type="button" data-ver="inicio" aria-current="true"><span class="ico">🏠</span>Inicio</button>
     <button type="button" data-ver="jugadores"><span class="ico">🧢</span>Jugadores</button>
+    <button type="button" data-ver="envivo"><span class="ico">🟢</span>En vivo</button>
     <button type="button" data-ver="codigos"><span class="ico">🎟️</span>Códigos</button>
-    <button type="button" data-ver="todos"><span class="ico">🎁</span>Regalo a todos</button>
-    <button type="button" data-ver="historial"><span class="ico">📜</span>Regalos dados</button>
+    <button type="button" data-ver="regalos"><span class="ico">🎁</span>Regalos</button>
+    <button type="button" data-ver="chat"><span class="ico">💬</span>Chat</button>
   </nav>
 
   <main>
@@ -274,18 +275,60 @@ dialog .acciones{justify-content:flex-end}
       </div>
     </section>
 
-    <!-- REGALO A TODOS -->
-    <section class="vista" id="v-todos">
+    <!-- EN VIVO -->
+    <section class="vista" id="v-envivo">
+      <h2>Jugando ahora</h2>
+      <p class="bajada">Los que están en la Aventura en este momento. Lo que hagas acá les llega al instante.</p>
+      <div class="pantalla">
+        <div class="fila" style="align-items:center"><h3 style="margin:0" id="vivoTitulo">Conectados</h3><button class="btn claro chico" type="button" id="vivoActualizar" style="flex:0 0 auto">Actualizar</button></div>
+        <div class="chips" id="vivoLista" style="margin-top:10px"></div>
+      </div>
+      <div class="grilla2" style="margin-top:16px">
+        <div class="pantalla" style="margin:0">
+          <h3>Hacer aparecer un Pokémon</h3>
+          <p class="nota" style="margin:0 0 10px">Le sale un Pokémon salvaje cerca para que lo atrape. Elegí a quién en la lista de arriba, o mandalo a todos (cada uno recibe el suyo).</p>
+          <label class="campo">Pokémon<input type="text" id="apPk" list="dlPokemon" placeholder="Escribí un nombre"></label>
+          <div class="fila" style="margin-top:10px">
+            <label class="campo">Fuerza <small>vacío = normal</small><input type="number" id="apFuerza" min="1" max="100" placeholder="normal"></label>
+            <label class="chip" style="flex:0 0 auto;padding-left:12px"><input type="checkbox" id="apFacil">Fácil de atrapar</label>
+          </div>
+          <div class="acciones" style="margin-top:10px">
+            <button class="btn oro" type="button" id="apUno">Al elegido</button>
+            <button class="btn rojo" type="button" id="apTodos">A todos los conectados</button>
+          </div>
+        </div>
+        <div class="pantalla" style="margin:0">
+          <h3>Pokébolas a los que están jugando</h3>
+          <p class="nota" style="margin:0 0 10px">Se suman al instante a todos los conectados (hasta 100 por tipo).</p>
+          <div class="fila" id="vivoBolas"></div>
+          <button class="btn rojo" type="button" id="vivoBolasDar" style="margin-top:10px">Dar pokébolas a los conectados</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGALOS -->
+    <section class="vista" id="v-regalos">
       <h2>Regalo a todos</h2>
       <p class="bajada">Le llega a cada jugador la próxima vez que entre, con tu mensaje. Revisá bien antes de enviarlo: no se puede sacar a quien ya lo recibió.</p>
       <div class="pantalla" id="regaloTodos"></div>
-    </section>
-
-    <!-- HISTORIAL -->
-    <section class="vista" id="v-historial">
-      <h2>Regalos dados desde acá</h2>
+      <h2 style="margin-top:28px">Regalos dados desde acá</h2>
       <p class="bajada">"Recibido" quiere decir que el jugador ya entró y lo cobró. Un regalo que todavía no recibió se puede anular.</p>
       <div class="tabla-scroll pantalla"><table><thead><tr><th>Para</th><th>Qué</th><th>Cuándo</th><th>Estado</th><th></th></tr></thead><tbody id="histTabla"></tbody></table></div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="vista" id="v-chat">
+      <h2>Chat de la Aventura</h2>
+      <p class="bajada">Lo que escribieron los jugadores. "Frenado" es un mensaje que el filtro no dejó pasar (insultos, teléfonos, links). Tocá un nombre para abrir su ficha y bloquearlo si hace falta.</p>
+      <form class="pantalla fila" id="chatForm">
+        <label class="campo">Desde<input type="date" id="chatDesde"></label>
+        <label class="campo">Hasta<input type="date" id="chatHasta"></label>
+        <label class="campo">Mostrar<select id="chatSolo"><option value="">Todo</option><option value="bloqueado">Solo frenados</option><option value="silenciado">Solo silenciados</option><option value="ok">Solo los que pasaron</option></select></label>
+        <label class="campo">Jugador<input type="search" id="chatJug" placeholder="Nombre"></label>
+        <button class="btn" type="submit" style="flex:0 0 auto">Ver</button>
+      </form>
+      <div class="pantalla"><h3>Los que más mensajes frenados tienen</h3><div class="chips" id="chatReinc"></div><p class="nota" id="chatResumen"></p></div>
+      <div class="tabla-scroll pantalla"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Mensaje</th><th>Estado</th></tr></thead><tbody id="chatTabla"></tbody></table></div>
     </section>
   </main>
 </div>
@@ -316,7 +359,7 @@ const MOTIVOS = {no_autorizado: 'La clave de administrador no es correcta.', no_
   cantidad_invalida: 'La cantidad no es válida.', fuerza_invalida: 'La fuerza va de 1 a 100.', bolas_invalidas: 'Las pokébolas van de 1 a 1000 por tipo.',
   monedas_invalidas: 'El oro va de 1 a 1.000.000.', diamantes_invalidos: 'Los diamantes van de 1 a 100.000.', sin_migrar: 'Ese jugador todavía no tiene el álbum en el servidor.',
   bloqueado: 'La cuenta está bloqueada: desbloqueala primero.', no_se_puede: 'No se puede: ya se usó o no es un código de regalo.', pin_invalido: 'El PIN tiene que tener de 4 a 6 números.',
-  dias_invalidos: 'Los días van de 1 a 60.', ocupado_reintentar: 'El jugador estaba guardando justo ahora. Probá de nuevo.'};
+  dias_invalidos: 'Los días van de 1 a 60.', muchos_intentos: 'Demasiados intentos con clave equivocada. Esperá 30 minutos.', no_conectado: 'Ese jugador ya no está conectado.', ocupado_reintentar: 'El jugador estaba guardando justo ahora. Probá de nuevo.'};
 
 async function api(ruta, cuerpo){
   let r;
@@ -365,8 +408,10 @@ function ver(nombre){
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === 'v-' + nombre));
   if(nombre === 'inicio') cargarResumen();
   if(nombre === 'codigos') cargarCodigos();
-  if(nombre === 'historial') cargarHistorial();
-  if(nombre === 'jugadores' && !$('#lista').children.length) buscar();
+  if(nombre === 'regalos') cargarHistorial();
+  if(nombre === 'envivo') cargarVivo();
+  if(nombre === 'chat') cargarChat();
+  if(nombre === 'jugadores'){ $('#ficha').classList.add('oculto'); $('#jugLista').classList.remove('oculto'); if(!$('#lista').children.length) buscar(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav.secciones button').forEach(b => b.onclick = () => ver(b.dataset.ver));
@@ -495,7 +540,9 @@ async function abrirFicha(nombre){
         <button class="btn claro" type="button" id="ponerPin" style="flex:0 0 auto">Poner PIN</button>
       </div>
       <div class="acciones" style="margin-top:16px">
+        ${j.tienePin ? '<button class="btn claro" type="button" id="borrarPin">Borrar su PIN</button>' : ''}
         <button class="btn ${j.bloqueado ? 'oro' : 'claro'}" type="button" id="bloquear">${j.bloqueado ? 'Desbloquear cuenta' : 'Bloquear cuenta'}</button>
+        ${j.conectado ? '<button class="btn oro" type="button" id="irVivo">Hacerle aparecer un Pokémon</button>' : ''}
       </div>
     </div>
 
@@ -542,6 +589,10 @@ async function abrirFicha(nombre){
     if(!/^\d{4,6}$/.test(pin)) throw new Error(MOTIVOS.pin_invalido);
     if(!await confirmar(`¿Ponerle el PIN ${pin} a ${j.nombre}? Con ese PIN entra desde cualquier celular.`, 'Poner PIN')) return;
     await api('/admin/poner-pin', {nombre: j.nombre, pin}); aviso('PIN puesto: pasáselo al jugador'); $('#pinNuevo').value = ''; });
+  if($('#borrarPin')) $('#borrarPin').onclick = ev => conBoton(ev.currentTarget, async () => {
+    if(!await confirmar(`¿Borrarle el PIN a ${j.nombre}? Va a poder crear uno nuevo desde el juego. Mientras tanto, otro celular no puede entrar a su cuenta sin el link.`, 'Borrar PIN')) return;
+    await api('/admin/borrar-pin', {nombre: j.nombre}); aviso('PIN borrado'); re(); });
+  if($('#irVivo')) $('#irVivo').onclick = () => { vivoElegido = j.nombre; ver('envivo'); };
   $('#bloquear').onclick = ev => conBoton(ev.currentTarget, async () => {
     const bloq = !j.bloqueado;
     if(!await confirmar(bloq ? `¿Bloquear la cuenta de ${j.nombre}? No va a poder jugar hasta que la desbloquees.` : `¿Desbloquear la cuenta de ${j.nombre}?`, bloq ? 'Bloquear' : 'Desbloquear')) return;
@@ -677,6 +728,55 @@ async function cargarHistorial(){
       await api('/admin/crm/regalo-anular', {id: b.dataset.anularReg}); aviso('Regalo anulado'); cargarHistorial(); }));
   }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
 }
+
+/* ---- en vivo ---- */
+let vivoElegido = '';
+async function cargarVivo(){
+  if(!$('#vivoBolas').children.length) $('#vivoBolas').innerHTML = CAT.bolas.map(b => `<label class="campo">${esc(b.nombre)}<input type="number" min="0" max="100" data-vbola="${b.id}" placeholder="0"></label>`).join('');
+  try{
+    const d = await api('/admin/crm/en-linea');
+    if(!d.jugadores.some(j => j.nombre === vivoElegido)) vivoElegido = '';
+    $('#vivoTitulo').textContent = d.jugadores.length ? `Conectados: ${d.jugadores.length}` : 'Conectados';
+    $('#vivoLista').innerHTML = d.jugadores.length ? d.jugadores.map(j => `<label class="chip" style="padding-left:12px"><input type="radio" name="vivo" value="${esc(j.nombre)}" ${j.nombre === vivoElegido ? 'checked' : ''}>${esc(j.nombre)}</label>`).join('')
+      : '<p class="nota" style="margin:0">Ahora no hay nadie en la Aventura.</p>';
+    $('#vivoLista').querySelectorAll('input').forEach(i => i.onchange = () => vivoElegido = i.value);
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+$('#vivoActualizar').onclick = cargarVivo;
+async function aparecer(todos){
+  const id = idDeTexto($('#apPk').value);
+  if(id == null || !CAT.pkMap[id]) throw new Error('Elegí el Pokémon de la lista que aparece al escribir.');
+  if(!todos && !vivoElegido) throw new Error('Elegí primero a quién, en la lista de conectados.');
+  const fuerza = Number($('#apFuerza').value) || null, facil = $('#apFacil').checked;
+  if(!await confirmar(`¿Hacer aparecer ${nombrePk(id)} ${todos ? 'a TODOS los conectados' : 'a ' + vivoElegido}?`, 'Hacer aparecer')) return;
+  const r = await api('/admin/aparecer', Object.assign({id, facil}, fuerza ? {fuerza} : {}, todos ? {todos: true} : {nombre: vivoElegido}));
+  aviso(r.enviados ? `${r.pokemon} apareció a ${r.enviados} jugador(es)` : 'No le llegó a nadie: puede que se haya desconectado', !r.enviados);
+}
+$('#apUno').onclick = ev => conBoton(ev.currentTarget, () => aparecer(false).catch(e => { if(/no_conectado/.test(e.message)) throw new Error('Ese jugador ya no está conectado.'); throw e; }));
+$('#apTodos').onclick = ev => conBoton(ev.currentTarget, () => aparecer(true));
+$('#vivoBolasDar').onclick = ev => conBoton(ev.currentTarget, async () => {
+  const bolas = {}; document.querySelectorAll('[data-vbola]').forEach(i => { if(Number(i.value) > 0) bolas[i.dataset.vbola] = Number(i.value); });
+  if(!Object.keys(bolas).length) throw new Error('Poné cuántas pokébolas de cada tipo.');
+  if(!await confirmar('¿Dar ' + Object.keys(bolas).map(b => bolas[b] + ' ' + CAT.bolas.find(x => x.id === b).nombre).join(', ') + ' a todos los que están jugando ahora?', 'Dar pokébolas')) return;
+  const r = await api('/admin/regalo-en-linea', {bolas});
+  aviso(`Pokébolas dadas a ${r.jugadores.length} jugador(es)`); document.querySelectorAll('[data-vbola]').forEach(i => i.value = '');
+});
+
+/* ---- chat ---- */
+(function fechasChat(){ const hoy = new Date(Date.now() - 3 * 3600e3), d = new Date(hoy - 6 * 864e5); $('#chatHasta').value = hoy.toISOString().slice(0, 10); $('#chatDesde').value = d.toISOString().slice(0, 10); })();
+async function cargarChat(){
+  try{
+    const hasta = new Date(new Date($('#chatHasta').value + 'T00:00:00-03:00').getTime() + 864e5).toISOString(), desde = new Date($('#chatDesde').value + 'T00:00:00-03:00').toISOString();
+    const d = await api('/admin/chat', {desde, hasta, solo: $('#chatSolo').value || undefined, jugador: $('#chatJug').value.trim() || undefined, limite: 400});
+    const est = {ok: '<span class="etq ok">pasó</span>', bloqueado: '<span class="etq mal">frenado</span>', silenciado: '<span class="etq gris">silenciado</span>'};
+    const tot = d.resumen.reduce((a, x) => a + x.n, 0), frenados = d.resumen.filter(x => x.estado !== 'ok').reduce((a, x) => a + x.n, 0);
+    $('#chatResumen').textContent = `${num(tot)} mensajes en esas fechas, ${num(frenados)} frenados por el filtro.`;
+    $('#chatReinc').innerHTML = d.reincidentes.length ? d.reincidentes.map(r => `<button class="chip" type="button" style="padding-left:12px" data-ficha="${esc(r.nombre)}">${esc(r.nombre)} · ${r.n}</button>`).join('') : '<p class="nota" style="margin:0">Nadie tuvo mensajes frenados.</p>';
+    $('#chatTabla').innerHTML = d.filas.map(f => `<tr><td>${esc(fecha(f.ts))}</td><td><button class="volver" style="margin:0;color:var(--tinta);font-weight:800" type="button" data-ficha="${esc(f.nombre)}">${esc(f.nombre)}</button></td><td class="det" style="color:var(--tinta)">${esc(f.texto)}${f.motivo ? '<br><small>' + esc(f.motivo) + '</small>' : ''}</td><td>${est[f.estado] || esc(f.estado)}</td></tr>`).join('') || '<tr><td colspan="4">No hay mensajes con esos filtros.</td></tr>';
+    document.querySelectorAll('#v-chat [data-ficha]').forEach(b => b.onclick = () => { ver('jugadores'); abrirFicha(b.dataset.ficha); });
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+$('#chatForm').onsubmit = ev => { ev.preventDefault(); cargarChat(); };
 
 if(CLAVE) entrar();
 </script>

@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Centro de mando RZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rojo:#D62F2F; --rojo-osc:#A51E22; --noche:#1C2142; --pantalla:#EEF3E6; --panel:#FFFFFF;
+  --tinta:#232634; --tinta-suave:#5A6072; --linea:#CBD3C2; --oro:#E9A800; --oro-texto:#8A6200;
+  --diamante:#2BA7C9; --ok:#1F8A4C; --mal:#C0262D; --fondo:#DCE4D3; --sombra:0 2px 0 rgba(28,33,66,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --pantalla:#1A1F38; --panel:#232A48; --tinta:#EEF1FA; --tinta-suave:#A9B0C8; --linea:#38406A;
+    --fondo:#121527; --oro-texto:#F2C443; --ok:#4FCB83; --mal:#FF6B70; --sombra:0 2px 0 rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --pantalla:#1A1F38; --panel:#232A48; --tinta:#EEF1FA; --tinta-suave:#A9B0C8; --linea:#38406A;
+  --fondo:#121527; --oro-texto:#F2C443; --ok:#4FCB83; --mal:#FF6B70; --sombra:0 2px 0 rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fondo);color:var(--tinta);font:500 16px/1.45 "Baloo 2",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--diamante);outline-offset:2px}
+img{image-rendering:pixelated}
+
+/* --- tapa de la Pokédex --- */
+.tapa{background:var(--rojo);color:#fff;padding:14px 16px 18px;position:relative;border-bottom:6px solid var(--rojo-osc)}
+.tapa::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(90deg,var(--rojo-osc) 0 14px,#7E1418 14px 16px)}
+.tapa-fila{display:flex;align-items:center;gap:14px;max-width:1180px;margin:0 auto}
+.lente{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#BFF3FF 0 14%,#36B6E0 15% 60%,#16708F 61%);border:4px solid #fff;box-shadow:0 0 0 3px var(--rojo-osc);flex:none}
+.luces{display:flex;gap:6px;align-self:flex-start;margin-top:4px}
+.luces i{width:11px;height:11px;border-radius:50%;border:2px solid var(--rojo-osc);display:block}
+.luces i:nth-child(1){background:#FF7272}.luces i:nth-child(2){background:#FFD84A}.luces i:nth-child(3){background:#5EDB7E}
+.tapa h1{font:800 clamp(24px,5.5vw,32px)/1 "Baloo 2",sans-serif;margin:0}
+.tapa p{margin:2px 0 0;font-size:14px;opacity:.9}
+.tapa .salir{margin-left:auto;background:transparent;border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:4px 12px;cursor:pointer;font-weight:700}
+.tapa .salir:hover{background:rgba(255,255,255,.15)}
+
+/* --- estructura --- */
+.app{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:200px 1fr;gap:20px;padding:22px 16px 40px}
+nav.secciones{display:flex;flex-direction:column;gap:6px;position:sticky;top:12px;align-self:start}
+nav.secciones button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:700;color:var(--tinta-suave)}
+nav.secciones button span.ico{font-size:20px;width:24px;text-align:center}
+nav.secciones button[aria-current="true"]{background:var(--noche);color:#fff}
+nav.secciones button:not([aria-current="true"]):hover{background:var(--panel)}
+main{min-width:0}
+.vista{display:none}.vista.activa{display:block}
+h2{font:800 26px/1.1 "Baloo 2",sans-serif;margin:0 0 4px}
+.bajada{color:var(--tinta-suave);margin:0 0 18px;max-width:62ch}
+h3{font:800 18px/1.2 "Baloo 2",sans-serif;margin:0 0 10px}
+.pantalla{background:var(--pantalla);border:2px solid var(--linea);border-radius:16px;padding:18px}
+.pantalla + .pantalla{margin-top:16px}
+.grilla2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* --- controles --- */
+label.campo{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+label.campo small{font-weight:500;color:var(--tinta-suave)}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{background:var(--panel);border:2px solid var(--linea);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fila > *{flex:1 1 140px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;background:var(--noche);color:#fff;box-shadow:var(--sombra);white-space:nowrap}
+.btn:hover{filter:brightness(1.15)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.rojo{background:var(--rojo)}
+.btn.oro{background:var(--oro);color:#2B1F00}
+.btn.claro{background:var(--panel);color:var(--tinta);border:2px solid var(--linea);box-shadow:none}
+.btn.chico{padding:5px 10px;font-size:14px;border-radius:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--linea);background:var(--panel);border-radius:999px;padding:4px 12px 4px 6px;cursor:pointer;font-weight:700;font-size:14px;user-select:none}
+.chip img{width:32px;height:32px;margin:-6px 0}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){border-color:var(--noche);background:var(--noche);color:#fff}
+.chip:has(input:focus-visible){outline:3px solid var(--diamante)}
+.nota{font-size:14px;color:var(--tinta-suave);margin:6px 0 0}
+
+/* --- inicio: medidores --- */
+.medidores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.medidor{background:var(--panel);border:2px solid var(--linea);border-radius:14px;padding:12px 14px}
+.medidor b{display:block;font:700 30px/1.1 "Pixelify Sans",monospace}
+.medidor span{font-size:14px;color:var(--tinta-suave);font-weight:700}
+.medidor.vivo b{color:var(--ok)}
+
+/* --- lista de jugadores --- */
+.lista{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.jug{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;background:var(--panel);border:2px solid var(--linea);border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;width:100%}
+.jug:hover{border-color:var(--noche)}
+.jug .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jug .n small{display:block;font-weight:500;color:var(--tinta-suave);font-size:13px}
+.jug .dato{font-size:14px;font-weight:700;white-space:nowrap}
+.oroT{color:var(--oro-texto)}
+.etq{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.etq.mal{background:var(--mal);color:#fff}.etq.ok{background:var(--ok);color:#fff}.etq.gris{background:var(--linea);color:var(--tinta)}
+
+/* --- ficha --- */
+.ficha-cab{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.ficha-cab h2{margin:0}
+.volver{background:none;border:0;color:var(--tinta-suave);font-weight:700;cursor:pointer;padding:0;margin-bottom:10px}
+.bolsa{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.bolsa div{background:var(--panel);border:2px solid var(--linea);border-radius:12px;padding:8px 12px}
+.bolsa b{display:block;font:700 22px/1.1 "Pixelify Sans",monospace}
+.bolsa span{font-size:13px;color:var(--tinta-suave);font-weight:700}
+.items{display:flex;flex-wrap:wrap;gap:8px}
+.item{display:inline-flex;align-items:center;gap:4px;background:var(--panel);border:2px solid var(--linea);border-radius:10px;padding:2px 4px 2px 2px;font-size:14px;font-weight:700}
+.item img{width:40px;height:40px}
+.item .x{border:0;background:none;color:var(--mal);font-weight:800;cursor:pointer;padding:2px 6px;border-radius:6px}
+.item .x:hover{background:var(--mal);color:#fff}
+.item small{color:var(--tinta-suave);font-weight:600}
+details.prestadas{margin-top:10px}
+details.prestadas summary{cursor:pointer;font-weight:700;padding:6px 0}
+details.prestadas .items{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{color:var(--tinta-suave);font-weight:700}
+td.det{color:var(--tinta-suave);word-break:break-word;max-width:420px}
+.tabla-scroll{overflow-x:auto}
+.acciones{display:flex;flex-wrap:wrap;gap:8px}
+
+/* --- formulario de regalo --- */
+.regalo{display:flex;flex-direction:column;gap:16px}
+.regalo fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.regalo legend{font-weight:800;margin-bottom:6px;padding:0}
+.pk-filas{display:flex;flex-direction:column;gap:8px}
+.pk-fila{display:grid;grid-template-columns:44px 1fr 110px auto auto;gap:8px;align-items:center;background:var(--panel);border:2px solid var(--linea);border-radius:12px;padding:6px 8px}
+.pk-fila img{width:44px;height:44px}
+.pk-fila .shiny{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:700;white-space:nowrap}
+
+/* --- resultado / link --- */
+.salida{background:var(--noche);color:#fff;border-radius:14px;padding:14px;margin-top:14px}
+.salida code{display:block;word-break:break-all;font-size:13px;background:rgba(255,255,255,.08);padding:8px;border-radius:8px;margin:6px 0}
+.cod-lista{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cod{font:700 20px/1 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;background:#fff;color:var(--noche);padding:8px 12px;border-radius:10px;letter-spacing:2px}
+
+/* --- entrada --- */
+.entrada{max-width:420px;margin:60px auto;padding:0 16px}
+.entrada .pantalla{display:flex;flex-direction:column;gap:12px}
+.error{color:var(--mal);font-weight:700;margin:0}
+
+/* --- aviso flotante y diálogo --- */
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;visibility:hidden;background:var(--noche);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:transform .25s,opacity .25s,visibility .25s;z-index:50;max-width:calc(100% - 32px)}
+#aviso.ver{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+#aviso.mal{background:var(--mal)}
+dialog{border:0;border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 32px);background:var(--panel);color:var(--tinta)}
+dialog::backdrop{background:rgba(18,21,39,.6)}
+dialog p{margin:0 0 16px;white-space:pre-line}
+dialog .acciones{justify-content:flex-end}
+.oculto{display:none !important}
+
+@media (max-width:860px){
+  .app{grid-template-columns:1fr;padding:16px 16px 96px}
+  nav.secciones{position:fixed;left:0;right:0;bottom:0;top:auto;flex-direction:row;background:var(--noche);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;z-index:40;justify-content:space-around}
+  nav.secciones button{flex-direction:column;gap:0;font-size:11px;padding:6px 4px;color:#C9CEE8;flex:1;text-align:center}
+  nav.secciones button[aria-current="true"]{background:rgba(255,255,255,.14)}
+  nav.secciones button:not([aria-current="true"]):hover{background:transparent}
+  .medidores{grid-template-columns:repeat(2,1fr)}
+  .grilla2{grid-template-columns:1fr}
+  .jug{grid-template-columns:1fr auto}
+  .jug .dato.ocultable{display:none}
+  .pk-fila{grid-template-columns:40px 1fr 80px;}
+  .pk-fila .shiny,.pk-fila .btn{grid-column:auto}
+  #aviso{bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<header class="tapa">
+  <div class="tapa-fila">
+    <div class="lente" aria-hidden="true"></div>
+    <div class="luces" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div>
+      <h1>Centro de mando RZ</h1>
+      <p>Administración de Entrenadores RZ</p>
+    </div>
+    <button class="salir oculto" id="salir" type="button">Salir</button>
+  </div>
+</header>
+
+<!-- entrada con la clave de administrador -->
+<section class="entrada" id="entrada">
+  <form class="pantalla" id="formEntrada">
+    <h2>Entrar</h2>
+    <p class="bajada" style="margin:0">Poné la clave de administrador del juego. Queda guardada solo en este dispositivo.</p>
+    <label class="campo">Clave de administrador<input type="password" id="clave" autocomplete="current-password" required></label>
+    <p class="error oculto" id="errorEntrada"></p>
+    <button class="btn rojo" type="submit">Entrar</button>
+  </form>
+</section>
+
+<div class="app oculto" id="app">
+  <nav class="secciones" aria-label="Secciones">
+    <button type="button" data-ver="inicio" aria-current="true"><span class="ico">🏠</span>Inicio</button>
+    <button type="button" data-ver="jugadores"><span class="ico">🧢</span>Jugadores</button>
+    <button type="button" data-ver="codigos"><span class="ico">🎟️</span>Códigos</button>
+    <button type="button" data-ver="todos"><span class="ico">🎁</span>Regalo a todos</button>
+    <button type="button" data-ver="historial"><span class="ico">📜</span>Regalos dados</button>
+  </nav>
+
+  <main>
+    <!-- INICIO -->
+    <section class="vista activa" id="v-inicio">
+      <h2>Cómo está el juego hoy</h2>
+      <p class="bajada">Contado desde las 00:00 de Jujuy.</p>
+      <div class="medidores" id="medidores"></div>
+      <div class="pantalla" style="margin-top:16px">
+        <h3>Buscar un jugador</h3>
+        <form class="fila" id="buscarRapido">
+          <input type="search" id="buscarRapidoQ" placeholder="Nombre del jugador" aria-label="Nombre del jugador">
+          <button class="btn" type="submit" style="flex:0 0 auto">Buscar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- JUGADORES -->
+    <section class="vista" id="v-jugadores">
+      <div id="jugLista">
+        <h2>Jugadores</h2>
+        <p class="bajada">Tocá un jugador para ver todo lo que tiene, darle cosas o ayudarlo a entrar.</p>
+        <form class="fila" id="formBuscar">
+          <input type="search" id="q" placeholder="Nombre (vacío = todos)" aria-label="Nombre del jugador">
+          <select id="orden" aria-label="Ordenar por">
+            <option value="reciente">Jugaron hace poco</option>
+            <option value="nuevos">Cuentas nuevas</option>
+            <option value="figuritas">Más figuritas</option>
+            <option value="monedas">Más oro</option>
+            <option value="maestro">Más puntos de Maestro</option>
+            <option value="nombre">Por nombre</option>
+          </select>
+          <button class="btn" type="submit" style="flex:0 0 auto">Buscar</button>
+        </form>
+        <div class="lista" id="lista"></div>
+      </div>
+      <div id="ficha" class="oculto"></div>
+    </section>
+
+    <!-- CÓDIGOS -->
+    <section class="vista" id="v-codigos">
+      <h2>Códigos de regalo</h2>
+      <p class="bajada">Cualquier jugador los canjea en el juego (Pokédex → Códigos). Sirven para Pokémon comunes, shiny, megas y especiales. Cada código se usa una sola vez.</p>
+      <div class="pantalla">
+        <h3>Crear códigos</h3>
+        <div class="fila">
+          <label class="campo" style="flex:2 1 220px">Pokémon, mega o especial
+            <input type="text" id="codPk" list="dlTodos" placeholder="Escribí un nombre: Pikachu, Mega Charizard X…">
+          </label>
+          <label class="campo">Cantidad<input type="number" id="codCant" min="1" max="50" value="1"></label>
+          <label class="campo">Fuerza <small>vacío = al azar</small><input type="number" id="codFuerza" min="1" max="100" placeholder="al azar"></label>
+        </div>
+        <div class="fila" style="margin-top:10px;align-items:center">
+          <label class="chip" style="flex:0 0 auto"><input type="checkbox" id="codShiny">✨ Shiny</label>
+          <button class="btn oro" type="button" id="codCrear" style="flex:0 0 auto">Crear códigos</button>
+        </div>
+        <p class="nota">Las megas y especiales salen con fuerza 100 si no ponés otra. Los shiny al azar salen entre 71 y 100.</p>
+        <div id="codSalida"></div>
+      </div>
+      <div class="pantalla">
+        <div class="fila" style="align-items:center">
+          <h3 style="margin:0">Códigos creados</h3>
+          <select id="codFiltro" aria-label="Filtrar códigos" style="flex:0 0 180px">
+            <option value="">Todos</option><option value="libre">Sin usar</option><option value="usado">Usados</option><option value="cancelado">Anulados</option>
+          </select>
+        </div>
+        <div class="tabla-scroll" style="margin-top:10px"><table><thead><tr><th>Código</th><th>Pokémon</th><th>Fuerza</th><th>Estado</th><th>Creado</th><th></th></tr></thead><tbody id="codTabla"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- REGALO A TODOS -->
+    <section class="vista" id="v-todos">
+      <h2>Regalo a todos</h2>
+      <p class="bajada">Le llega a cada jugador la próxima vez que entre, con tu mensaje. Revisá bien antes de enviarlo: no se puede sacar a quien ya lo recibió.</p>
+      <div class="pantalla" id="regaloTodos"></div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section class="vista" id="v-historial">
+      <h2>Regalos dados desde acá</h2>
+      <p class="bajada">"Recibido" quiere decir que el jugador ya entró y lo cobró. Un regalo que todavía no recibió se puede anular.</p>
+      <div class="tabla-scroll pantalla"><table><thead><tr><th>Para</th><th>Qué</th><th>Cuándo</th><th>Estado</th><th></th></tr></thead><tbody id="histTabla"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<datalist id="dlPokemon"></datalist>
+<datalist id="dlEspeciales"></datalist>
+<datalist id="dlTodos"></datalist>
+
+<dialog id="dialogo"><p id="dlgTexto"></p><div class="acciones"><button class="btn claro" value="no" id="dlgNo" type="button">Cancelar</button><button class="btn rojo" id="dlgSi" type="button">Confirmar</button></div></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* API: por defecto el servidor real; ?api=http://localhost:8799 para pruebas */
+const API = (() => { try{ return new URLSearchParams(location.search).get('api') || 'https://api.entrenadoresrz.com'; }catch(e){ return 'https://api.entrenadoresrz.com'; } })();
+const LS = 'rzcrm-clave';
+let CLAVE = '';
+try{ CLAVE = localStorage.getItem(LS) || ''; }catch(e){}
+let CAT = null;            // catálogo del juego
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n || 0).toLocaleString('es-AR');
+const fecha = iso => { if(!iso) return '—'; const d = new Date(typeof iso === 'number' ? iso : iso); return d.toLocaleString('es-AR', {timeZone: 'America/Argentina/Jujuy', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); };
+const hace = iso => { if(!iso) return 'nunca'; const m = (Date.now() - new Date(iso)) / 6e4; if(m < 2) return 'recién'; if(m < 60) return 'hace ' + Math.round(m) + ' min'; if(m < 1440) return 'hace ' + Math.round(m / 60) + ' h'; return 'hace ' + Math.round(m / 1440) + ' días'; };
+
+const MOTIVOS = {no_autorizado: 'La clave de administrador no es correcta.', no_existe: 'No existe un jugador con ese nombre.', nada_para_dar: 'No elegiste nada para dar.',
+  montura_invalida: 'Esa montura no existe.', pokemon_invalido: 'Ese Pokémon no existe. Elegilo de la lista.', especial_invalida: 'Esa especial o mega no existe.',
+  cantidad_invalida: 'La cantidad no es válida.', fuerza_invalida: 'La fuerza va de 1 a 100.', bolas_invalidas: 'Las pokébolas van de 1 a 1000 por tipo.',
+  monedas_invalidas: 'El oro va de 1 a 1.000.000.', diamantes_invalidos: 'Los diamantes van de 1 a 100.000.', sin_migrar: 'Ese jugador todavía no tiene el álbum en el servidor.',
+  bloqueado: 'La cuenta está bloqueada: desbloqueala primero.', no_se_puede: 'No se puede: ya se usó o no es un código de regalo.', pin_invalido: 'El PIN tiene que tener de 4 a 6 números.',
+  dias_invalidos: 'Los días van de 1 a 60.', ocupado_reintentar: 'El jugador estaba guardando justo ahora. Probá de nuevo.'};
+
+async function api(ruta, cuerpo){
+  let r;
+  try{ r = await fetch(API + ruta, {method: 'POST', headers: {'content-type': 'application/json', 'x-admin': CLAVE}, body: JSON.stringify(cuerpo || {})}); }
+  catch(e){ throw new Error('No hay conexión con el servidor del juego. Revisá internet y probá de nuevo.'); }
+  const d = await r.json().catch(() => ({}));
+  if(r.status === 401){ throw Object.assign(new Error(MOTIVOS.no_autorizado), {auth: true}); }
+  if(!d.ok) throw new Error(MOTIVOS[d.motivo] || ('El servidor respondió: ' + (d.motivo || r.status)));
+  return d;
+}
+function aviso(txt, mal){ const a = $('#aviso'); a.textContent = txt; a.className = 'ver' + (mal ? ' mal' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = '', mal ? 5000 : 3000); }
+function confirmar(txt, si = 'Confirmar'){
+  return new Promise(res => {
+    const d = $('#dialogo'); $('#dlgTexto').textContent = txt; $('#dlgSi').textContent = si;
+    const fin = v => { d.close(); $('#dlgSi').onclick = $('#dlgNo').onclick = null; res(v); };
+    $('#dlgSi').onclick = () => fin(true); $('#dlgNo').onclick = () => fin(false); d.oncancel = () => fin(false);
+    d.showModal();
+  });
+}
+async function conBoton(btn, fn){
+  btn.disabled = true;
+  try{ await fn(); }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+  finally{ btn.disabled = false; }
+}
+async function copiar(txt){ try{ await navigator.clipboard.writeText(txt); aviso('Copiado'); }catch(e){ aviso('No se pudo copiar: mantené apretado el texto para copiarlo.', true); } }
+
+/* ---- imágenes ---- */
+const SPR = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+function nombrePk(id){ id = Number(id); if(!CAT) return '#' + id; const e = CAT.espMap[id]; if(e) return e.nombre; const p = CAT.pkMap[id]; return p ? p[1] : '#' + id; }
+function spriteDe(id, shiny){ id = Number(id); const e = CAT && CAT.espMap[id]; const base = e ? (e.base || 25) : id; return SPR + (shiny ? 'shiny/' : '') + base + '.png'; }
+function idDeTexto(t){ const m = /#(\d+)\s*$/.exec(String(t || '').trim()); if(m) return Number(m[1]); const n = String(t || '').trim().toLowerCase(); if(!CAT || !n) return null;
+  const e = CAT.especiales.find(x => x.nombre.toLowerCase() === n); if(e) return e.id; const p = CAT.pokemon.find(x => x[1].toLowerCase() === n); return p ? p[0] : null; }
+
+async function cargarCatalogo(){
+  if(CAT) return;
+  const d = await api('/admin/crm/catalogo');
+  CAT = d; CAT.pkMap = {}; d.pokemon.forEach(p => CAT.pkMap[p[0]] = p); CAT.espMap = {}; d.especiales.forEach(e => CAT.espMap[e.id] = e);
+  const opPk = d.pokemon.map(p => `<option value="${esc(p[1])} #${p[0]}">`).join('');
+  const opEsp = d.especiales.map(e => `<option value="${esc(e.nombre)} #${e.id}">`).join('');
+  $('#dlPokemon').innerHTML = opPk; $('#dlEspeciales').innerHTML = opEsp; $('#dlTodos').innerHTML = opEsp + opPk;
+}
+
+/* ---- navegación ---- */
+function ver(nombre){
+  document.querySelectorAll('nav.secciones button').forEach(b => b.setAttribute('aria-current', b.dataset.ver === nombre ? 'true' : 'false'));
+  document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === 'v-' + nombre));
+  if(nombre === 'inicio') cargarResumen();
+  if(nombre === 'codigos') cargarCodigos();
+  if(nombre === 'historial') cargarHistorial();
+  if(nombre === 'jugadores' && !$('#lista').children.length) buscar();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav.secciones button').forEach(b => b.onclick = () => ver(b.dataset.ver));
+
+/* ---- entrada ---- */
+async function entrar(){
+  try{
+    await cargarCatalogo();
+    $('#entrada').classList.add('oculto'); $('#app').classList.remove('oculto'); $('#salir').classList.remove('oculto');
+    formRegalo($('#regaloTodos'), {todos: true});
+    ver('inicio');
+    return true;
+  }catch(e){
+    $('#errorEntrada').textContent = e.message; $('#errorEntrada').classList.remove('oculto');
+    return false;
+  }
+}
+function salir(){ CLAVE = ''; try{ localStorage.removeItem(LS); }catch(e){} CAT = null; $('#app').classList.add('oculto'); $('#salir').classList.add('oculto'); $('#entrada').classList.remove('oculto'); }
+$('#salir').onclick = salir;
+$('#formEntrada').onsubmit = async ev => {
+  ev.preventDefault(); CLAVE = $('#clave').value.trim();
+  if(await entrar()){ try{ localStorage.setItem(LS, CLAVE); }catch(e){} $('#clave').value = ''; }
+};
+
+/* ---- inicio ---- */
+async function cargarResumen(){
+  try{
+    const d = await api('/admin/crm/resumen');
+    const m = [['En el juego ahora', d.enLinea == null ? '—' : d.enLinea, 'vivo'], ['Jugaron hoy', d.activosHoy], ['Cuentas nuevas hoy', d.nuevosHoy], ['Jugaron esta semana', d.activos7],
+      ['Cuentas en total', d.total], ['Sin PIN', d.sinPin], ['Bloqueadas', d.bloqueados], ['Códigos sin usar', (d.codigos && d.codigos.libre) || 0]];
+    $('#medidores').innerHTML = m.map(x => `<div class="medidor ${x[2] || ''}"><b>${esc(typeof x[1] === 'number' ? num(x[1]) : x[1])}</b><span>${esc(x[0])}</span></div>`).join('');
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+$('#buscarRapido').onsubmit = ev => { ev.preventDefault(); $('#q').value = $('#buscarRapidoQ').value; ver('jugadores'); buscar(); };
+
+/* ---- jugadores ---- */
+async function buscar(){
+  $('#ficha').classList.add('oculto'); $('#jugLista').classList.remove('oculto');
+  try{
+    const d = await api('/admin/crm/buscar', {q: $('#q').value, orden: $('#orden').value, limite: 80});
+    $('#lista').innerHTML = d.jugadores.length ? d.jugadores.map(j => `
+      <button class="jug" type="button" data-nombre="${esc(j.nombre)}">
+        <span class="n">${esc(j.nombre)}${j.bloqueado ? '<span class="etq mal">bloqueado</span>' : ''}${j.pin ? '' : '<span class="etq gris">sin PIN</span>'}<small>jugó ${esc(hace(j.actualizado))}</small></span>
+        <span class="dato ocultable">📖 ${num(j.figuritas)}</span>
+        <span class="dato oroT">🪙 ${num(j.monedas)}</span>
+        <span class="dato ocultable">⭐ ${num(j.maestro)}</span>
+      </button>`).join('') : '<p class="nota">No hay jugadores con ese nombre. Probá con una parte del nombre, por ejemplo "matt".</p>';
+    $('#lista').querySelectorAll('.jug').forEach(b => b.onclick = () => abrirFicha(b.dataset.nombre));
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+$('#formBuscar').onsubmit = ev => { ev.preventDefault(); buscar(); };
+$('#orden').onchange = buscar;
+
+async function abrirFicha(nombre){
+  let d;
+  try{ d = await api('/admin/crm/ficha', {nombre}); }catch(e){ aviso(e.message, true); if(e.auth) salir(); return; }
+  const j = d.jugador, a = d.album || {};
+  const f = $('#ficha');
+  $('#jugLista').classList.add('oculto'); f.classList.remove('oculto');
+  const bolasN = CAT.bolas.map(b => `<div><b>${num((a.bolas || {})[b.id])}</b><span>${esc(b.nombre)}</span></div>`).join('');
+  const monturas = (a.monturas || []).map(id => { const m = CAT.monturas.find(x => x.id === id); const vence = (a.monturasTemp || {})[id];
+    return `<span class="item"><img src="${SPR + (m ? m.pokemon : 25)}.png" alt="">${esc(m ? m.nombre : id)}${a.montura === id ? ' <small>(puesta)</small>' : ''}${vence ? ` <small>vence ${esc(fecha(vence))}</small>` : ''}<button class="x" type="button" title="Quitar montura" data-quitar-montura="${esc(id)}">✕</button></span>`; }).join('') || '<p class="nota">No tiene monturas.</p>';
+  const esp = (a.especiales || []).filter(e => !e.vencida);
+  const itemEsp = e => `<span class="item"><img src="${spriteDe(e.id)}" alt="" loading="lazy">${esc(e.nombre)} <small>F${e.f}</small><button class="x" type="button" title="Quitar" data-quitar-esp="${e.id}">✕</button></span>`;
+  const fijas = esp.filter(e => !e.vence), prest = esp.filter(e => e.vence);
+  const venceP = prest.length ? Math.min(...prest.map(e => e.vence)) : 0;
+  const especiales = (fijas.length ? `<div class="items">${fijas.map(itemEsp).join('')}</div>` : '<p class="nota">No tiene especiales ni megas propias.</p>')
+    + (prest.length ? `<details class="prestadas"><summary>${prest.length} megas prestadas, vencen el ${esc(fecha(venceP))}</summary><div class="items">${prest.map(itemEsp).join('')}</div></details>` : '');
+  const piedras = Object.keys(a.megapiedras || {}).filter(id => a.megapiedras[id] > 0).map(id => `${esc(nombrePk(id))} ×${a.megapiedras[id]}`).join(', ');
+  f.innerHTML = `
+    <button class="volver" type="button" id="volver">← Volver a la lista</button>
+    <div class="ficha-cab">
+      <h2>${esc(j.nombre)}</h2>
+      ${j.conectado ? '<span class="etq ok">jugando ahora</span>' : ''}${j.bloqueado ? '<span class="etq mal">bloqueado</span>' : ''}${j.tienePin ? '<span class="etq gris">con PIN</span>' : '<span class="etq gris">sin PIN</span>'}${a.megaEvo ? '<span class="etq ok">mega evolución</span>' : ''}
+    </div>
+    <p class="bajada">Cuenta creada el ${esc(fecha(j.creado))} · jugó ${esc(hace(j.actualizado))}${j.completo ? ' · completó el álbum el ' + esc(j.completo) : ''} · ${num(j.peleas)} peleas de Maestro, ${num(j.ganadas)} ganadas</p>
+
+    <div class="pantalla">
+      <h3>Lo que tiene</h3>
+      <div class="bolsa">
+        <div><b class="oroT">${num(a.monedas)}</b><span>Oro (monedas)</span></div>
+        <div><b>${num(a.diamantes)}</b><span>Diamantes</span></div>
+        <div><b>${num(j.figuritas)}</b><span>Figuritas</span></div>
+        <div><b>${num(a.shiny)}</b><span>Shiny</span></div>
+        <div><b>${num(j.maestro)}</b><span>Puntos de Maestro</span></div>
+        ${bolasN}
+      </div>
+      <h3 style="margin-top:16px">Monturas</h3><div class="items">${monturas}</div>
+      <h3 style="margin-top:16px">Especiales y megas</h3>${especiales}
+      ${(a.canas || []).length ? `<p class="nota">Cañas: ${esc(a.canas.map(t => (CAT.canas.find(c => c.id === t) || {}).nombre || t).join(', '))}</p>` : ''}
+      ${piedras ? `<p class="nota">Megapiedras: ${piedras}</p>` : ''}
+    </div>
+
+    <div class="pantalla">
+      <h3>Darle un regalo</h3>
+      <p class="nota" style="margin:0 0 12px">Le aparece la próxima vez que entre al juego, con tu mensaje.</p>
+      <div id="regaloJug"></div>
+    </div>
+
+    <div class="grilla2" style="margin-top:16px">
+      <div class="pantalla" style="margin:0">
+        <h3>Megas</h3>
+        <p class="nota" style="margin:0 0 10px">Mega evolución: le abre la Tienda de megapiedras y la Mochila para mega evolucionar sus Pokémon.</p>
+        <button class="btn ${a.megaEvo ? 'claro' : 'oro'}" type="button" id="megaEvo">${a.megaEvo ? 'Cerrarle la mega evolución' : 'Habilitarle la mega evolución'}</button>
+        <p class="nota" style="margin:16px 0 8px">Prestarle las ${CAT.especiales.filter(e => e.mega).length} megas (nivel 100) por unos días. Se van solas al vencer; las que ya tiene para siempre no se tocan.</p>
+        <div class="fila"><label class="campo">Días<input type="number" id="megaDias" min="1" max="60" value="7"></label><button class="btn" type="button" id="megaPrestar" style="flex:0 0 auto">Prestar megas</button></div>
+      </div>
+      <div class="pantalla" style="margin:0">
+        <h3>Corregir oro o diamantes</h3>
+        <p class="nota" style="margin:0 0 10px">Se aplica al instante, sin aviso. Con un número negativo se le saca (por ejemplo -500).</p>
+        <div class="fila"><label class="campo">Oro<input type="number" id="ajOro" placeholder="+1000 o -500"></label><label class="campo">Diamantes<input type="number" id="ajDia" placeholder="+50 o -20"></label></div>
+        <button class="btn" type="button" id="ajustar" style="margin-top:10px">Aplicar corrección</button>
+      </div>
+    </div>
+
+    <div class="pantalla">
+      <h3>Ayudarlo a entrar</h3>
+      <p class="nota" style="margin:0 0 10px">Para quien cambió de celular o se olvidó el PIN. El link abre su cuenta con todo lo que tiene y cierra la sesión del celular viejo. Mandáselo solo a él: el que abre el link entra como ${esc(j.nombre)}.</p>
+      <div class="fila" style="align-items:center">
+        <label class="chip" style="flex:0 0 auto"><input type="checkbox" id="recPin" checked>Que cree un PIN nuevo al entrar</label>
+        <button class="btn rojo" type="button" id="recuperar" style="flex:0 0 auto">Crear link para entrar</button>
+      </div>
+      <div id="recSalida"></div>
+      <div class="fila" style="margin-top:16px">
+        <label class="campo">O ponerle un PIN provisorio <small>4 a 6 números</small><input type="text" inputmode="numeric" id="pinNuevo" maxlength="6" placeholder="Ej. 4821"></label>
+        <button class="btn claro" type="button" id="ponerPin" style="flex:0 0 auto">Poner PIN</button>
+      </div>
+      <div class="acciones" style="margin-top:16px">
+        <button class="btn ${j.bloqueado ? 'oro' : 'claro'}" type="button" id="bloquear">${j.bloqueado ? 'Desbloquear cuenta' : 'Bloquear cuenta'}</button>
+      </div>
+    </div>
+
+    <div class="pantalla">
+      <h3>Últimos movimientos</h3>
+      <div class="tabla-scroll"><table><thead><tr><th>Cuándo</th><th>Qué hizo</th><th>Oro</th><th>Detalle</th></tr></thead>
+      <tbody>${d.movimientos.map(m => `<tr><td>${esc(fecha(m.ts))}</td><td>${esc(m.accion)}</td><td>${m.monedas == null ? '' : num(m.monedas)}</td><td class="det">${esc(String(m.detalle || '').slice(0, 140))}${String(m.detalle || '').length > 140 ? '…' : ''}</td></tr>`).join('') || '<tr><td colspan="4">Sin movimientos.</td></tr>'}</tbody></table></div>
+    </div>`;
+  window.scrollTo(0, 0);
+  const re = () => abrirFicha(j.nombre);
+  $('#volver').onclick = () => { f.classList.add('oculto'); $('#jugLista').classList.remove('oculto'); };
+  formRegalo($('#regaloJug'), {nombre: j.nombre, alEnviar: re});
+  f.querySelectorAll('[data-quitar-montura]').forEach(b => b.onclick = () => conBoton(b, async () => {
+    if(!await confirmar(`¿Quitarle la montura ${b.dataset.quitarMontura} a ${j.nombre}?`, 'Quitar')) return;
+    await api('/admin/crm/quitar', {nombre: j.nombre, monturas: [b.dataset.quitarMontura]}); aviso('Montura quitada'); re(); }));
+  f.querySelectorAll('[data-quitar-esp]').forEach(b => b.onclick = () => conBoton(b, async () => {
+    if(!await confirmar(`¿Quitarle ${nombrePk(b.dataset.quitarEsp)} a ${j.nombre}?`, 'Quitar')) return;
+    await api('/admin/crm/quitar', {nombre: j.nombre, especiales: [Number(b.dataset.quitarEsp)]}); aviso('Quitado'); re(); }));
+  $('#megaEvo').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const on = !a.megaEvo;
+    if(!await confirmar(on ? `¿Habilitarle la mega evolución a ${j.nombre}?` : `¿Cerrarle la mega evolución a ${j.nombre}?`)) return;
+    await api('/admin/crm/mega-evo', {nombre: j.nombre, on}); aviso(on ? 'Mega evolución habilitada' : 'Mega evolución cerrada'); re(); });
+  $('#megaPrestar').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const dias = Number($('#megaDias').value);
+    if(!await confirmar(`¿Prestarle todas las megas a ${j.nombre} por ${dias} días?`, 'Prestar')) return;
+    const r = await api('/admin/crm/megas-prestar', {nombre: j.nombre, todas: true, dias}); aviso(`${r.prestadas} megas prestadas hasta el ${fecha(r.vence)}`); re(); });
+  $('#ajustar').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const m = Number($('#ajOro').value || 0), dd = Number($('#ajDia').value || 0);
+    if(!m && !dd) throw new Error('Poné cuánto oro o cuántos diamantes sumar o sacar.');
+    const txt = [m ? (m > 0 ? `sumarle ${num(m)} de oro` : `sacarle ${num(-m)} de oro`) : '', dd ? (dd > 0 ? `sumarle ${num(dd)} diamantes` : `sacarle ${num(-dd)} diamantes`) : ''].filter(Boolean).join(' y ');
+    if(!await confirmar(`¿${txt[0].toUpperCase() + txt.slice(1)} a ${j.nombre}?`, 'Aplicar')) return;
+    const r = await api('/admin/crm/ajustar', {nombre: j.nombre, monedas: m, diamantes: dd}); aviso(`Ahora tiene ${num(r.monedas)} de oro y ${num(r.diamantes)} diamantes`); re(); });
+  $('#recuperar').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const borrarPin = $('#recPin').checked;
+    if(!await confirmar(`¿Crear el link para que ${j.nombre} entre desde su celular nuevo?\nSe cierra la sesión que tenga abierta en otro dispositivo.${borrarPin ? '\nSu PIN viejo se borra y al entrar crea uno nuevo.' : ''}`, 'Crear link')) return;
+    const r = await api('/admin/crm/recuperar', {nombre: j.nombre, borrarPin});
+    const msj = `Hola ${j.nombre}! Abrí este link desde tu celular y entrás directo a tu cuenta de Entrenadores RZ con todo lo que tenías:\n${r.link}\n${borrarPin ? 'Cuando entres, el juego te va a pedir crear un PIN nuevo: elegí uno que te acuerdes. ' : ''}No le pases este link a nadie.`;
+    $('#recSalida').innerHTML = `<div class="salida"><b>Link listo</b><code>${esc(r.link)}</code><div class="acciones"><button class="btn oro chico" type="button" id="cpLink">Copiar link</button><button class="btn oro chico" type="button" id="cpMsj">Copiar mensaje para WhatsApp</button></div></div>`;
+    $('#cpLink').onclick = () => copiar(r.link); $('#cpMsj').onclick = () => copiar(msj);
+    aviso('Link creado');
+  });
+  $('#ponerPin').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const pin = $('#pinNuevo').value.trim();
+    if(!/^\d{4,6}$/.test(pin)) throw new Error(MOTIVOS.pin_invalido);
+    if(!await confirmar(`¿Ponerle el PIN ${pin} a ${j.nombre}? Con ese PIN entra desde cualquier celular.`, 'Poner PIN')) return;
+    await api('/admin/poner-pin', {nombre: j.nombre, pin}); aviso('PIN puesto: pasáselo al jugador'); $('#pinNuevo').value = ''; });
+  $('#bloquear').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const bloq = !j.bloqueado;
+    if(!await confirmar(bloq ? `¿Bloquear la cuenta de ${j.nombre}? No va a poder jugar hasta que la desbloquees.` : `¿Desbloquear la cuenta de ${j.nombre}?`, bloq ? 'Bloquear' : 'Desbloquear')) return;
+    await api('/admin/bloquear', {nombre: j.nombre, bloqueado: bloq}); aviso(bloq ? 'Cuenta bloqueada' : 'Cuenta desbloqueada'); re(); });
+}
+
+/* ---- formulario de regalo (para un jugador o para todos) ---- */
+function formRegalo(cont, {nombre, todos, alEnviar}){
+  const u = 'r' + Math.random().toString(36).slice(2, 7);
+  cont.innerHTML = `
+  <div class="regalo">
+    <div class="fila">
+      <label class="campo">🪙 Oro<input type="number" min="0" id="${u}oro" placeholder="0"></label>
+      <label class="campo">💎 Diamantes<input type="number" min="0" id="${u}dia" placeholder="0"></label>
+      <label class="campo">Cartas legendarias al azar<input type="number" min="0" max="20" id="${u}leg" placeholder="0"></label>
+      <label class="campo">Cartas épicas al azar<input type="number" min="0" max="20" id="${u}epi" placeholder="0"></label>
+    </div>
+    <fieldset><legend>Pokébolas</legend>
+      <div class="fila">${CAT.bolas.map(b => `<label class="campo">${esc(b.nombre)}<input type="number" min="0" max="1000" data-bola="${b.id}" placeholder="0"></label>`).join('')}</div>
+    </fieldset>
+    <fieldset><legend>Monturas</legend>
+      <div class="chips">${CAT.monturas.map(m => `<label class="chip"><input type="checkbox" data-montura="${m.id}"><img src="${SPR + m.pokemon}.png" alt="" loading="lazy">${esc(m.nombre)}</label>`).join('')}</div>
+    </fieldset>
+    <fieldset><legend>Cañas de pesca</legend>
+      <div class="chips">${CAT.canas.map(c => `<label class="chip" style="padding-left:12px"><input type="checkbox" data-cana="${c.id}">${esc(c.nombre)}</label>`).join('')}</div>
+    </fieldset>
+    <fieldset><legend>Pokémon, megas y especiales</legend>
+      <div class="fila">
+        <input type="text" list="dlTodos" id="${u}pk" placeholder="Escribí un nombre y elegilo de la lista" aria-label="Agregar Pokémon" style="flex:3 1 220px">
+        <button class="btn claro" type="button" id="${u}add" style="flex:0 0 auto">Agregar</button>
+        <button class="btn claro" type="button" id="${u}megas" style="flex:0 0 auto">Agregar las ${CAT.especiales.filter(e => e.mega).length} megas</button>
+      </div>
+      <div class="pk-filas" id="${u}filas"></div>
+      <p class="nota">Los Pokémon sin fuerza salen con fuerza al azar (shiny entre 71 y 100). Las megas y especiales se dan para siempre, con fuerza 100 si no ponés otra.</p>
+    </fieldset>
+    <label class="campo">Mensaje que va a ver<textarea id="${u}msj" maxlength="200" placeholder="🎁 Regalo de Entrenadores RZ"></textarea></label>
+    ${todos ? `<label class="chip" style="align-self:flex-start;padding-left:12px"><input type="checkbox" id="${u}nuevos">También a las cuentas que se creen después</label>` : ''}
+    <div><button class="btn rojo" type="button" id="${u}enviar">${todos ? 'Enviar regalo a todos' : 'Enviar regalo a ' + esc(nombre)}</button></div>
+  </div>`;
+  const filas = cont.querySelector('#' + u + 'filas');
+  function agregar(id){
+    const esp = CAT.espMap[id];
+    if(!esp && !CAT.pkMap[id]) return aviso('Ese Pokémon no existe. Elegilo de la lista.', true);
+    if(esp && filas.querySelector(`[data-id="${id}"]`)) return;
+    const d = document.createElement('div'); d.className = 'pk-fila'; d.dataset.id = id;
+    d.innerHTML = `<img src="${spriteDe(id)}" alt=""><b>${esc(nombrePk(id))}</b><input type="number" min="1" max="100" placeholder="${esp ? '100' : 'al azar'}" aria-label="Fuerza">
+      ${esp ? '<span></span>' : '<label class="shiny"><input type="checkbox">✨ Shiny</label>'}<button class="btn claro chico" type="button" aria-label="Sacar">✕</button>`;
+    d.querySelector('button').onclick = () => d.remove();
+    const sh = d.querySelector('.shiny input'); if(sh) sh.onchange = () => d.querySelector('img').src = spriteDe(id, sh.checked);
+    filas.appendChild(d);
+  }
+  const inPk = cont.querySelector('#' + u + 'pk');
+  const sumar = () => { const id = idDeTexto(inPk.value); if(id == null){ aviso('Elegí el Pokémon de la lista que aparece al escribir.', true); return; } agregar(id); inPk.value = ''; inPk.focus(); };
+  cont.querySelector('#' + u + 'add').onclick = sumar;
+  inPk.onkeydown = ev => { if(ev.key === 'Enter'){ ev.preventDefault(); sumar(); } };
+  cont.querySelector('#' + u + 'megas').onclick = () => CAT.especiales.filter(e => e.mega).forEach(e => agregar(e.id));
+  cont.querySelector('#' + u + 'enviar').onclick = ev => conBoton(ev.currentTarget, async () => {
+    const v = s => cont.querySelector('#' + u + s).value;
+    const cuerpo = {mensaje: v('msj'), monedas: v('oro') || null, diamantes: v('dia') || null, legendarias: v('leg') || null, epicas: v('epi') || null, bolas: {}, monturas: [], canas: [], especiales: [], ejemplares: []};
+    cont.querySelectorAll('[data-bola]').forEach(i => { if(Number(i.value) > 0) cuerpo.bolas[i.dataset.bola] = Number(i.value); });
+    cont.querySelectorAll('[data-montura]:checked').forEach(i => cuerpo.monturas.push(i.dataset.montura));
+    cont.querySelectorAll('[data-cana]:checked').forEach(i => cuerpo.canas.push(i.dataset.cana));
+    filas.querySelectorAll('.pk-fila').forEach(f => { const id = Number(f.dataset.id), fz = Number(f.querySelector('input[type=number]').value) || null, sh = f.querySelector('.shiny input');
+      if(CAT.espMap[id]) cuerpo.especiales.push({id, f: fz}); else cuerpo.ejemplares.push({id, f: fz, s: !!(sh && sh.checked)}); });
+    const partes = [];
+    if(cuerpo.monedas) partes.push(num(cuerpo.monedas) + ' de oro');
+    if(cuerpo.diamantes) partes.push(num(cuerpo.diamantes) + ' diamantes');
+    Object.keys(cuerpo.bolas).forEach(b => partes.push(cuerpo.bolas[b] + ' ' + (CAT.bolas.find(x => x.id === b) || {}).nombre));
+    if(cuerpo.monturas.length) partes.push('monturas: ' + cuerpo.monturas.map(id => (CAT.monturas.find(m => m.id === id) || {}).nombre).join(', '));
+    if(cuerpo.canas.length) partes.push(cuerpo.canas.length + ' caña(s)');
+    if(cuerpo.especiales.length) partes.push(cuerpo.especiales.length + ' megas/especiales');
+    if(cuerpo.ejemplares.length) partes.push(cuerpo.ejemplares.length + ' Pokémon');
+    if(cuerpo.legendarias) partes.push(cuerpo.legendarias + ' legendarias al azar');
+    if(cuerpo.epicas) partes.push(cuerpo.epicas + ' épicas al azar');
+    if(!partes.length) throw new Error(MOTIVOS.nada_para_dar);
+    if(todos){ cuerpo.todos = true; cuerpo.nuevos = !!(cont.querySelector('#' + u + 'nuevos') || {}).checked; } else cuerpo.nombre = nombre;
+    if(!await confirmar(`¿Enviar a ${todos ? 'TODOS los jugadores' : nombre}?\n\n${partes.join('\n')}`, 'Enviar regalo')) return;
+    await api('/admin/crm/dar', cuerpo);
+    aviso(todos ? 'Regalo enviado a todos' : 'Regalo enviado: le aparece al entrar');
+    formRegalo(cont, {nombre, todos, alEnviar});
+    if(alEnviar) alEnviar();
+  });
+}
+
+/* ---- códigos ---- */
+$('#codCrear').onclick = ev => conBoton(ev.currentTarget, async () => {
+  const id = idDeTexto($('#codPk').value);
+  if(id == null) throw new Error('Elegí el Pokémon de la lista que aparece al escribir.');
+  const cantidad = Number($('#codCant').value) || 1, fuerza = Number($('#codFuerza').value) || null, shiny = $('#codShiny').checked;
+  const r = await api('/admin/crm/codigos-crear', {pokemonId: id, cantidad, fuerza, shiny});
+  const lista = r.codigos.map(c => c.codigo).join('\n');
+  $('#codSalida').innerHTML = `<div class="salida"><b>${r.codigos.length} código(s) de ${esc(nombrePk(id))}${shiny && !CAT.espMap[id] ? ' shiny' : ''}</b>
+    <div class="cod-lista">${r.codigos.map(c => `<span class="cod">${esc(c.codigo)}</span>`).join('')}</div>
+    <button class="btn oro chico" type="button" id="cpCods">Copiar códigos</button></div>`;
+  $('#cpCods').onclick = () => copiar(lista);
+  aviso('Códigos creados'); cargarCodigos();
+});
+$('#codFiltro').onchange = cargarCodigos;
+async function cargarCodigos(){
+  try{
+    const d = await api('/admin/crm/codigos', {estado: $('#codFiltro').value, limite: 200});
+    const est = {libre: '<span class="etq ok">sin usar</span>', usado: '<span class="etq gris">usado</span>', cancelado: '<span class="etq mal">anulado</span>'};
+    $('#codTabla').innerHTML = d.codigos.map(c => { const sh = c.fuerza > 100;
+      return `<tr><td><b>${esc(c.codigo)}</b></td><td>${esc(nombrePk(c.pokemon_id))}${sh ? ' ✨' : ''}</td><td>${c.fuerza ? (sh ? c.fuerza - 100 : c.fuerza) : '—'}</td>
+      <td>${est[c.estado] || esc(c.estado)}${c.canjeado_por ? '<br><small>' + esc(c.canjeado_por) + '</small>' : ''}</td><td>${esc(fecha(c.creado))}</td>
+      <td>${c.estado === 'libre' ? `<button class="btn claro chico" type="button" data-anular="${esc(c.codigo)}">Anular</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6">Todavía no hay códigos.</td></tr>';
+    $('#codTabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => conBoton(b, async () => {
+      if(!await confirmar(`¿Anular el código ${b.dataset.anular}? Ya no se va a poder canjear.`, 'Anular')) return;
+      await api('/admin/crm/codigo-anular', {codigo: b.dataset.anular}); aviso('Código anulado'); cargarCodigos(); }));
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+
+/* ---- historial ---- */
+function resumenRegalo(r){
+  const p = [];
+  if(r.monedas) p.push(num(r.monedas) + ' oro'); if(r.diamantes) p.push(num(r.diamantes) + ' 💎');
+  Object.keys(r.bolas || {}).forEach(b => p.push(r.bolas[b] + ' ' + ((CAT.bolas.find(x => x.id === b) || {}).nombre || b)));
+  (r.monturas || []).forEach(m => p.push('montura ' + ((CAT.monturas.find(x => x.id === m) || {}).nombre || m)));
+  if((r.canas || []).length) p.push(r.canas.length + ' caña(s)');
+  (r.especiales || []).slice(0, 4).forEach(e => p.push(nombrePk(e.id))); if((r.especiales || []).length > 4) p.push('+' + (r.especiales.length - 4) + ' especiales');
+  (r.ejemplares || []).slice(0, 4).forEach(e => p.push(nombrePk(e.id) + (e.s ? ' ✨' : ''))); if((r.ejemplares || []).length > 4) p.push('+' + (r.ejemplares.length - 4) + ' Pokémon');
+  if(r.legendarias) p.push(r.legendarias + ' legendarias'); if(r.epicas) p.push(r.epicas + ' épicas');
+  return p.join(', ');
+}
+async function cargarHistorial(){
+  try{
+    const d = await api('/admin/crm/regalos', {limite: 150});
+    $('#histTabla').innerHTML = d.regalos.map(x => `<tr><td><b>${x.para === '*' ? 'Todos' : esc(x.para)}</b></td><td>${esc(resumenRegalo(x.regalo))}${x.regalo.mensaje ? '<br><small>' + esc(x.regalo.mensaje) + '</small>' : ''}</td>
+      <td>${esc(fecha(x.creado))}</td><td>${x.cobrado === true ? '<span class="etq ok">recibido</span>' : x.cobrado === false ? '<span class="etq gris">todavía no entró</span>' : '<span class="etq gris">para todos</span>'}</td>
+      <td>${x.cobrado === false ? `<button class="btn claro chico" type="button" data-anular-reg="${esc(x.id)}">Anular</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Todavía no diste regalos desde acá.</td></tr>';
+    $('#histTabla').querySelectorAll('[data-anular-reg]').forEach(b => b.onclick = () => conBoton(b, async () => {
+      if(!await confirmar('¿Anular este regalo? El jugador ya no lo va a recibir.', 'Anular')) return;
+      await api('/admin/crm/regalo-anular', {id: b.dataset.anularReg}); aviso('Regalo anulado'); cargarHistorial(); }));
+  }catch(e){ aviso(e.message, true); if(e.auth) salir(); }
+}
+
+if(CLAVE) entrar();
+</script>
+</body>
+</html>
